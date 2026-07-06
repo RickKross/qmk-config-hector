@@ -1,2 +1,5 @@
-# qmk-config-hector
-QMK config for Hector split magnetic keyboard
+# QMK config for Hector
+
+Hector is 38 key TOTEM-like magnetic split keyboard.
+
+todo: everything else
