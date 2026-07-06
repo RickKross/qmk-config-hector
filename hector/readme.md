@@ -2,6 +2,8 @@
 
 ## todo: fill readme
 
+You must copy or modify file `platforms/chibios/drivers/analog.c` adding `case B11: return TO_MUX( ADC_CHANNEL_IN14, 1 );` in switch-case inside section `#elif defined(STM32F3XX)`. Otherwise one key will not work.
+This repo contains modified file (line 197), but do not tracks changes in original repo.
 
 Build firmware:
 
