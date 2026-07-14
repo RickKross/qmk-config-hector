@@ -29,11 +29,11 @@ typedef struct {
     // absolute minimum value when key is pressed and released (individual key boundaries)
     uint16_t min_released_threshold;
     uint16_t max_pressed_threshold;
+    uint16_t min_value_recovery_timer;
     bool is_pressed; // key state
     // for rapid trigger:
     uint16_t rt_last_valley; // value below is considered released
     uint16_t rt_last_peak; // value above is considered pressed
-    uint16_t rt_recovery_timer;
 } analog_key_t;
 
 static analog_key_t analog_keys[ROWS_PER_HAND][MATRIX_COLS];
@@ -74,8 +74,8 @@ bool check_key_press(analog_key_t *key) {
     }
     // Slow recovery of the minimum
     else if (!key->is_pressed && pin_value >= key->min_released_threshold) {
-        if (++key->rt_recovery_timer >= (get_matrix_scan_rate() / 100)) { // 100 times per second
-            key->rt_recovery_timer = 0;
+        if (++key->min_value_recovery_timer >= (get_matrix_scan_rate() / 100)) { // 100 times per second
+            key->min_value_recovery_timer = 0;
             if (key->min_released_threshold < ANALOG_MAX) {
                 key->min_released_threshold++;
             }
@@ -134,7 +134,7 @@ void matrix_init_custom(void) {
             analog_keys[row][col].is_pressed = false;
             analog_keys[row][col].rt_last_peak = MAX_RANGE >> 1;
             analog_keys[row][col].rt_last_valley = DEADZONE_DELTA;
-            analog_keys[row][col].rt_recovery_timer = 0;
+            analog_keys[row][col].min_value_recovery_timer = 0;
 
             // Switch all involved pins to analog mode without pull-up.
             if (pin != NO_PIN) {
