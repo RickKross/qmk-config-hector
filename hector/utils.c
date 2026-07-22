@@ -14,14 +14,15 @@ uint16_t map(uint16_t x, uint16_t in_min, uint16_t in_max, uint16_t out_min, uin
     return (result > out_max) ? out_max : (uint16_t)result;
 }
 
-uint8_t min(uint8_t a, uint8_t b){
+uint16_t min(uint16_t a, uint16_t b){
     return (a < b) ? a : b;
 }
 
-uint8_t max(uint8_t a, uint8_t b){
+uint16_t max(uint16_t a, uint16_t b){
     return (a > b) ? a : b;
 }
 
+#ifdef CONSOLE_ENABLE
 char* get_pin_name(pin_t pin) {
     switch (pin) {
         case A0:  return "PA0";
@@ -49,3 +50,4 @@ char* get_pin_name(pin_t pin) {
         default: return "UNKNOWN";
     }
 }
+#endif

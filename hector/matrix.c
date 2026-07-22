@@ -1,12 +1,12 @@
+#include <stdint.h>
 #include "matrix.h"
 #include "analog.h"
-#include "utils.h"
-#include <stdint.h>
-#include "print.h"
 #include "timer.h"
+// local:
 #include "analog_dma.h"
 #include "gpio.h"
 #include "rapid_trigger.h"
+#include "utils.h"
 
 #define ROWS_PER_HAND (MATRIX_ROWS / 2)
 static pin_t left_pins[ROWS_PER_HAND][MATRIX_COLS] = DIRECT_PINS;
@@ -61,7 +61,7 @@ void process_rapid_trigger(analog_key_t *key) {
 }
 
 bool check_key_press(analog_key_t *key) {
-    if (key->pin == NO_PIN || !key) return false;
+    if (!key || key->pin == NO_PIN) return false;
 
     uint16_t pin_value = get_magnetic_strength_by_pin(key->pin);
 

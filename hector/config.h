@@ -25,4 +25,4 @@
 // TODO: test carefully
 #define RAPID_TRIGGER_SENSITIVITY 100
 
-#define DEBUG_MATRIX_SCAN_RATE
+#define DEBUG_MATRIX_SCAN_RATE // needed for the get_matrix_scan_rate() to work

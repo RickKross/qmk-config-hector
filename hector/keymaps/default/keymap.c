@@ -27,12 +27,10 @@ enum layers {
 const uint16_t PROGMEM combo_bspc[] = {SFT_J, GUI_K, COMBO_END};
 const uint16_t PROGMEM combo_minus[] = {GUI_D, SFT_F, COMBO_END};
 const uint16_t PROGMEM combo_quot[] = {SFT_J, GUI_K, ALT_L, COMBO_END};
-const uint16_t PROGMEM combo_boot[] = {KC_Q, KC_T, COMBO_END};
 combo_t key_combos[] = {
     COMBO(combo_quot, KC_QUOT),
     COMBO(combo_bspc, KC_BSPC),
-    COMBO(combo_minus, KC_MINS),
-    COMBO(combo_boot, QK_BOOT),
+    COMBO(combo_minus, KC_MINS)
 };
 
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
@@ -40,7 +38,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     //╷         ╷         ╷         ╷         ╷         ╷         ╷╷         ╷         ╷         ╷         ╷         ╷         ╷
                   KC_Q,     KC_W,     KC_E,     KC_R,     KC_T,       KC_Y,    KC_U,     KC_I,     KC_O,     KC_P,
         KC_MINS,  CTL_A,    ALT_S,    GUI_D,    SFT_F,    KC_G,       KC_H,    SFT_J,    GUI_K,    ALT_L,    CTL_S,    KC_QUOT,
-                  KC_SLSH,  KC_Z,     KC_X,     KC_C,     KC_V,       KC_B,    KC_N,     KC_M,     KC_COMM,  KC_DOT,
+                  KC_Z,     KC_X,     KC_C,     KC_V,       KC_B,    KC_N,     KC_M,     KC_COMM,  KC_DOT,   KC_SLSH,
                                       KC_GRV,   LEFT,     KC_SPC,     KC_SPC,  RIGHT,    KC_ESC
     ),
     [_LEFT] = LAYOUT(
