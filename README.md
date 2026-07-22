@@ -10,12 +10,10 @@ The firmware is usable day-to-day (~95% complete). Remaining work is mostly Rapi
 
 | Parameter | Value |
 |---|---|
-| Layout | 38 keys, split (left + right half) |
+| Layout | 38 keys, split |
 | Switches | Magnetic / Hall effect (analog) |
 | MCU | STM32F303**xE** / STM32F303RE (not `xC` — different pinout; B11 is used) |
-| Bootloader | `stm32-dfu` |
 | Split link | USART full duplex over a normal USB-C ↔ USB-C cable, pin `A9`, 115200 baud |
-| USB | Auto master-half detection (`usb_detect`) |
 
 `board.h` forces `STM32F303xE`, because QMK builds for `STM32F303xC` by default. That variant does not expose pin **B11**, which one of the keys uses.
 
@@ -56,8 +54,9 @@ Configured in `config.h`:
 - [ ] Fine-tune Rapid Trigger values.
 - [ ] Save per-key calibration results to EEPROM.
 - [ ] **VIA** support (v3 Custom UI) to expose actuation point, RT sensitivity, and related magnetic settings at runtime. 
+- [ ] Rev2 with `STM32F303xC` MCU to more clear firmware without patches.
 
-Vial is not planned for now.
+Vial is not planned, because only thing configurable with it is keymap, not custom (magnetic) features.
 
 ## Repository structure
 
