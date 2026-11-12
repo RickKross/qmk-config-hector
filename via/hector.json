@@ -6,19 +6,19 @@
   "layouts": {
     "keymap": [
       [
-        {"x": 1}, "0,1", "0,2", "0,3", "0,4", "0,5",
+        {"x": 1}, "0,1", "0,2", "0,3", "0,4", "0,5", {"x":  1},
         "4,0", "4,1", "4,2", "4,3", "4,4"
       ],
       [
-        "1,0", "1,1", "1,2", "1,3", "1,4", "1,5",
+        "1,0", "1,1", "1,2", "1,3", "1,4", "1,5",{"x":  1},
         "5,0", "5,1", "5,2", "5,3", "5,4", "5,5"
       ],
       [
-        {"x": 1}, "2,1", "2,2", "2,3", "2,4", "2,5",
+        {"x": 1}, "2,1", "2,2", "2,3", "2,4", "2,5",{"x":  1},
         "6,0", "6,1", "6,2", "6,3", "6,4"
       ],
       [
-        {"x": 3}, "3,3", "3,4", "3,5",
+        {"x": 3}, "3,3", "3,4", "3,5",{"x":  1},
         "7,0", "7,1", "7,2"
       ]
     ]
@@ -31,22 +31,90 @@
           "label": "Actuation",
           "content": [
             {
-              "label": "Rapid Trigger",
+              "label": "Info",
+              "type": "label",
+              "content": ["All values are in tenths of a millimeter: 35 means 3.5 mm."]
+            },
+            {
+              "label": " ",
+              "type": "label",
+              "content": ["Travel is measured from the key's resting position down to its bottom."]
+            },
+            {
+              "label": "Switch total travel",
+              "type": "range",
+              "options": [20, 50],
+              "content": ["id_switch_travel", 0, 5]
+            },
+            {
+              "label": "Travel hint",
+              "type": "label",
+              "content": ["Set this to the rated travel of your switches (40 = 4.0 mm, 32 = 3.2 mm)."]
+            },
+            {
+              "label": " ",
+              "type": "label",
+              "content": ["Every other value on this page is scaled against it, so keep it accurate."]
+            },
+            {
+              "label": "Enable Rapid Trigger",
               "type": "toggle",
               "content": ["id_rt_enabled", 0, 1]
             },
             {
-              "label": "Actuation Point (%)",
-              "type": "range",
-              "options": [15, 85],
-              "content": ["id_rt_actuation_percent", 0, 3],
+              "label": "Fixed actuation",
+              "type": "label",
+              "content": ["Fixed mode: a press registers once the key reaches the actuation point below."],
               "showIf": "{id_rt_enabled} == 0"
             },
             {
-              "label": "Rapid Trigger Sensitivity",
+              "label": " ",
+              "type": "label",
+              "content": ["Release happens up to 0.3 mm above it (anti-chatter hysteresis)."],
+              "showIf": "{id_rt_enabled} == 0"
+            },
+            {
+              "label": " ",
+              "type": "label",
+              "content": ["At the 0.2 mm minimum the key releases at its resting position instead."],
+              "showIf": "{id_rt_enabled} == 0"
+            },
+            {
+              "label": "Rapid actuation",
+              "type": "label",
+              "content": ["Rapid mode: the first press fires at the actuation point below; later re-presses never fire above it."],
+              "showIf": "{id_rt_enabled} == 1"
+            },
+            {
+              "label": "Actuation point",
               "type": "range",
-              "options": [50, 500],
-              "content": ["id_rt_sensitivity", 0, 2],
+              "options": [2, 35],
+              "content": ["id_rt_actuation", 0, 3]
+            },
+            {
+              "label": "Release hint",
+              "type": "label",
+              "content": ["Release: moving up by this distance releases the key, counted from its deepest point."],
+              "showIf": "{id_rt_enabled} == 1"
+            },
+            {
+              "label": "RT Release Sensitivity",
+              "type": "range",
+              "options": [1, 20],
+              "content": ["id_rt_release_sensitivity", 0, 4],
+              "showIf": "{id_rt_enabled} == 1"
+            },
+            {
+              "label": "Press hint",
+              "type": "label",
+              "content": ["Re-press: moving down by this distance presses the key again, counted from its highest point after a release."],
+              "showIf": "{id_rt_enabled} == 1"
+            },
+            {
+              "label": "RT Press Sensitivity",
+              "type": "range",
+              "options": [1, 20],
+              "content": ["id_rt_press_sensitivity", 0, 2],
               "showIf": "{id_rt_enabled} == 1"
             }
           ]

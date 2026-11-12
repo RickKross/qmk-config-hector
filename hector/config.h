@@ -24,15 +24,16 @@
 
 #define ANALOG_MAX          10000
 #define MIN_ACTUATION_DELTA 200
-#define MAX_RANGE           4095 // 12 bit
 
-#define DEADZONE_DELTA      400
-#define ACTUATION_PERCENT   50    // percent, for non-rapid-trigger-press-checking
+// assumed raw span (min_raw + DEFAULT_SPAN_RAW) used until a key records its
+// first real press, so a never-pressed key still actuates right after the
+// boot calibration window; tunable, ~20% of the 8192 polarity-folded scale
+#define DEFAULT_SPAN_RAW    1600
 
-#define RAPID_TRIGGER_ENABLED false
-// how much in absolute value (0..MAX_RANGE) you should move key to release or press it again
-// lower = more sensitively and also may be noisy
-// TODO: test carefully
-#define RAPID_TRIGGER_SENSITIVITY 100
+// static mode: release at actuation - STATIC_HYSTERESIS_MM10 (0.3 mm)
+#define STATIC_HYSTERESIS_MM10 3
+// rapid trigger: releases blocked within 0.3 mm of the full travel, so a key
+// resting at the bottom cannot flicker released on sensor noise
+#define BOTTOM_DEADZONE_MM10 3
 
 #define DEBUG_MATRIX_SCAN_RATE // needed for the get_matrix_scan_rate() to work

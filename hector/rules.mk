@@ -1,5 +1,7 @@
 SRC += utils.c
 SRC += analog_dma.c
+SRC += travel.c
+SRC += rapid_trigger.c
 SRC += matrix.c
 SRC += via_config.c
 
