@@ -1,5 +1,9 @@
 #pragma once
 
+#define DYNAMIC_KEYMAP_LAYER_COUNT 8
+
+#define EE_HANDS
+
 #define NO_AUTO_SHIFT_TAB
 #define NO_AUTO_SHIFT_ALPHA
 #define AUTO_SHIFT_REPEAT
@@ -9,8 +13,14 @@
 #define SERIAL_USART_DRIVER SD1
 #define SERIAL_USART_FULL_DUPLEX
 #define SERIAL_USART_PIN_SWAP
-#define SERIAL_USART_SPEED 115200
+#define SERIAL_USART_SPEED 921600
 #define SERIAL_USART_TIMEOUT 100
+
+#define SPLIT_USB_TIMEOUT 500
+
+// Keyboard-level split transaction: pushes the magnetic switch settings from
+// the master half to the slave, since each half runs its own key detection.
+#define SPLIT_TRANSACTION_IDS_KB RPC_ID_MAGNETIC_CONFIG
 
 #define ANALOG_MAX          10000
 #define MIN_ACTUATION_DELTA 200

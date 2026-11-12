@@ -1,7 +1,7 @@
 #include QMK_KEYBOARD_H
 
 enum layers {
-    _QWERTY,
+    _BASE,
     _LEFT,
     _RIGHT,
     _ADJUST,
@@ -23,6 +23,7 @@ enum layers {
 #define LEFT LT(_LEFT, KC_TAB)
 #define RIGHT MO(_RIGHT)
 #define ADJUST MO(_ADJUST)
+#define BASE DF(_BASE)
 
 const uint16_t PROGMEM combo_bspc[] = {SFT_J, GUI_K, COMBO_END};
 const uint16_t PROGMEM combo_minus[] = {GUI_D, SFT_F, COMBO_END};
@@ -34,7 +35,7 @@ combo_t key_combos[] = {
 };
 
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
-    [_QWERTY] = LAYOUT(
+    [_BASE] = LAYOUT(
     //╷         ╷         ╷         ╷         ╷         ╷         ╷╷         ╷         ╷         ╷         ╷         ╷         ╷
                   KC_Q,     KC_W,     KC_E,     KC_R,     KC_T,       KC_Y,    KC_U,     KC_I,     KC_O,     KC_P,
         KC_MINS,  CTL_A,    ALT_S,    GUI_D,    SFT_F,    KC_G,       KC_H,    SFT_J,    GUI_K,    ALT_L,    CTL_S,    KC_QUOT,

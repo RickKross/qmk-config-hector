@@ -2,6 +2,7 @@
 #include "matrix.h"
 #include "analog.h"
 #include "timer.h"
+#include "print.h"
 // local:
 #include "analog_dma.h"
 #include "gpio.h"
@@ -117,13 +118,22 @@ bool check_key_press(analog_key_t *key) {
     return key->is_pressed;
 }
 
+void rapid_trigger_reset_states(void) {
+    for (uint16_t row = 0; row < ROWS_PER_HAND; row++) {
+        for (uint16_t col = 0; col < MATRIX_COLS; col++) {
+            analog_keys[row][col].rt_last_peak   = MAX_RANGE >> 1;
+            analog_keys[row][col].rt_last_valley = DEADZONE_DELTA;
+        }
+    }
+}
+
 void matrix_init_custom(void) {
     calibration_done = false;
     calibration_start = timer_read();
 
     analog_dma_init();
 
-    const pin_t (*selected_pins)[MATRIX_COLS] = is_keyboard_master() ? left_pins : right_pins;
+    const pin_t (*selected_pins)[MATRIX_COLS] = is_keyboard_left() ? left_pins : right_pins;
 
     for (uint16_t row = 0; row < ROWS_PER_HAND; row++) {
         for (uint16_t col = 0; col < MATRIX_COLS; col++) {
