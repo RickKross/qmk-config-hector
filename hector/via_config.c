@@ -20,6 +20,7 @@
 
 #include "rapid_trigger.h"
 #include "travel.h"
+#include "console_stream.h"
 
 // VIA custom value ids, shared with via/hector.json
 enum {
@@ -29,6 +30,7 @@ enum {
     id_rt_release_sensitivity,
     id_switch_travel,
     id_realtime_travel, // get-only debug endpoint, absent from the UI
+    id_console_stream,  // dia Key Tester [ANALOG] stream, see console_stream.c
 };
 
 // eeconfig_update_kb() word layout:
@@ -226,6 +228,18 @@ void via_custom_value_command_kb(uint8_t *data, uint8_t length) {
     uint8_t *channel_id        = &(data[1]);
     uint8_t *value_id_and_data = &(data[2]);
 
+    // __dmk_meta pseudo-control in via/hector.json ("id_dia_metadata",
+    // channel 255, value 255): dia reads its board metadata from the
+    // definition file, but usevia.app still fetches every control in the
+    // menu tree, so answer its reads/writes/saves with a dummy value instead
+    // of id_unhandled (which aborts the VIA menu loading).
+    if (*channel_id == 255 && value_id_and_data[0] == 255) {
+        if (*command_id == id_custom_get_value) {
+            value_id_and_data[1] = 0;
+        }
+        return;
+    }
+
     if (*channel_id != id_custom_channel) {
         *command_id = id_unhandled;
         return;
@@ -269,6 +283,13 @@ void via_custom_value_command_kb(uint8_t *data, uint8_t length) {
                     conf_rt.actuation_mm10 = min(conf_rt.actuation_mm10, conf_rt.full_travel_mm10 - 1);
                     break;
 
+                // diagnostics switch: RAM-only, never packed into the EEPROM
+                // word (id_custom_save below leaves it alone) nor synced to
+                // the slave half: only the USB'd master streams
+                case id_console_stream:
+                    console_stream_set_enabled(value[0] ? true : false);
+                    break;
+
                 // id_realtime_travel is get-only; falls through to unhandled
 
                 default:
@@ -305,6 +326,10 @@ void via_custom_value_command_kb(uint8_t *data, uint8_t length) {
 
                 case id_switch_travel:
                     value[0] = conf_rt.full_travel_mm10;
+                    break;
+
+                case id_console_stream:
+                    value[0] = console_stream_enabled() ? 1 : 0;
                     break;
 
                 case id_realtime_travel: {

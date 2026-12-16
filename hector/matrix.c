@@ -9,6 +9,7 @@
 #include "rapid_trigger.h"
 #include "travel.h"
 #include "utils.h"
+#include "console_stream.h"
 
 #define ROWS_PER_HAND (MATRIX_ROWS / 2)
 static pin_t left_pins[ROWS_PER_HAND][MATRIX_COLS] = DIRECT_PINS;
@@ -25,7 +26,10 @@ bool check_key_press(uint8_t row, uint8_t col, pin_t pin) {
     // keys report unpressed until the boot calibration window is over
     if (!calibration_done) return false;
 
-    return rapid_trigger_update(row, col, travel_mm10(row, col));
+    bool pressed = rapid_trigger_update(row, col, travel_mm10(row, col));
+    // dia Key Tester [ANALOG] stream: no-op unless enabled over VIA
+    console_stream_sample(row, col, pressed);
+    return pressed;
 }
 
 void matrix_init_custom(void) {

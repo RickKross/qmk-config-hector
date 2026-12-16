@@ -61,13 +61,14 @@ Behavior constants in `hector/config.h`:
 
 ### Runtime tuning (VIA v3 Custom UI)
 
-The `via` keymap adds a VIA Custom UI (`via/hector.json`) under **Magnetic Switches → Actuation**. All values are in tenths of a millimetre: 20 means 2.0 mm.
+The `via` keymap adds a VIA Custom UI (`via/hector.json`) under **Magnetic Switches** (*Actuation* and *Console* pages). All values are in tenths of a millimetre: 20 means 2.0 mm.
 
 * **Switch total travel** — 2.0–5.0 mm, default 4.0 mm. Every other value is scaled against it, so keep it accurate for your switches.
 * **Enable Rapid Trigger** — toggle between the static actuation point and rapid trigger;
 * **Actuation Point** — 0.2–3.5 mm, default 2.0 mm. In rapid mode it still gates the first press;
 * **RT Release Sensitivity** — 0.1–2.0 mm, default 0.3 mm (visible when rapid trigger is on);
 * **RT Press Sensitivity** — 0.1–2.0 mm, default 0.3 mm (visible when rapid trigger is on);
+* **Console stream** — telemetry toggle for the dia key tester (see below).
 
 To use it:
 
@@ -86,6 +87,22 @@ How it fits together:
 * Switching the mode or sensitivity resets the tracked rapid-trigger extremes, so keys cannot get stuck mid-change.
 
 Vial is not planned: it only configures the keymap, not the custom (magnetic) features.
+
+### dia Key Tester telemetry
+
+[dia](https://htmlpreview.github.io/?https://github.com/aroum/dmk/blob/dev/tools/dia.html) ([source](https://github.com/aroum/dmk/blob/dev/tools/dia.html)) is a WebHID configurator for analog magnetic keyboards from the DMK project — an analog of [VIA](https://usevia.app/) with a live key tester that tracks the analog signal of every key (press depth, raw value, baseline and peak).
+
+**Recommended:** dia is the recommended configurator over the older VIA app — it works with the same `via/hector.json` definition and adds the live key tester. The VIA app remains supported for the keymap and the magnetic settings.
+
+Hector feeds dia through QMK's HID debug console. Load `via/hector.json` in dia's Design tab (*Load Draft Definition → Load JSON*) so dia has the layout and controls; the `via` keymap build enables the console (`CONSOLE_ENABLE = yes` in `keymaps/via/rules.mk`), while the `default` build deliberately leaves it out, so the daily firmware carries no diagnostics interface. With **Magnetic Switches → Console → Console stream** switched on (in dia: *Enable Analog Stream*), the firmware prints one line per key event in the format dia's parser expects, and dia maps the lines onto the keycaps using the same 8x6 matrix coordinates:
+
+```
+[ANALOG] R<row> C<col> : raw=<raw> base=<baseline> peak=<bottom> travel=<0..100>% DN|UP
+```
+
+*travel* drives the fill height and the percent badge, `DN`/`UP` the pressed highlight, and raw/base/peak the hover inspector. Output is throttled (a line on every press/release transition, when raw moved noticeably, and a final `travel=0% UP` once a released key comes to rest), so an idle keyboard produces no USB traffic. The flag is RAM-only: off after a reboot and never saved to EEPROM.
+
+**Note:** the dia key tester only works for the master half (the half on USB); the other half's keycaps stay quiet because the split link carries matrix bits, not raw travel.
 
 ### Keymap layers (`keymaps/default/keymap.c`, shared with `keymaps/via`)
 
@@ -121,6 +138,7 @@ hector/
 ├── analog_dma.c/h     # ADC DMA reading + oversampling
 ├── travel.c/h         # calibration, raw → travel mm conversion
 ├── rapid_trigger.c/h  # rapid trigger config + state machine
+├── console_stream.c/h # dia Key Tester [ANALOG] console telemetry
 ├── via_config.c       # settings: EEPROM, split sync, VIA custom UI
 ├── utils.c/h          # map(), min/max, debug pin names
 ├── board.h            # STM32F303xE, HSE 8 MHz
@@ -166,14 +184,14 @@ Without this patch, one key will not work.
 ```bash
 cd /path/to/qmk_firmware
 make hector:default          # build
-make hector:via              # variant with the VIA UI
+make hector:via              # variant with the VIA UI and the dia console stream
 ```
 
 ## Flashing
 
 ```bash
 make hector:default:flash    # flash the half on USB via DFU
-make hector:via:flash        # same, with the VIA UI
+make hector:via:flash        # same, with the VIA UI and the dia console stream
 ```
 
 **First flash of each half (one-time).** Handedness is stored in the (emulated) EEPROM (`EE_HANDS` in `config.h`), so each half needs one initial flash that writes it:

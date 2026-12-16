@@ -118,6 +118,38 @@
               "showIf": "{id_rt_enabled} == 1"
             }
           ]
+        },
+        {
+          "label": "Console",
+          "content": [
+            {
+              "label": "dia only",
+              "type": "label",
+              "content": ["These Console settings are used only by dia (the dia Key Tester); the VIA app just shows them."]
+            },
+            {
+              "label": "Console stream",
+              "type": "toggle",
+              "content": ["id_kbd_debug_analog", 0, 7]
+            },
+            {
+              "label": "Console hint",
+              "type": "label",
+              "content": ["Streams per-key [ANALOG] telemetry (raw / baseline / peak / travel %) to the HID console for the dia Key Tester."]
+            },
+            {
+              "label": " ",
+              "type": "label",
+              "content": ["Runtime only: off after a reboot. dia's \"Enable Analog Stream\" button flips this toggle."]
+            },
+            {
+              "label": "__dmk_meta",
+              "type": "dropdown",
+              "options": [["@board|sensing=analog", 0]],
+              "content": ["id_dia_metadata", 255, 255],
+              "showIf": "{id_kbd_debug_analog} == 256"
+            }
+          ]
         }
       ]
     }
