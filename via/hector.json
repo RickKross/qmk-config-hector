@@ -1,0 +1,171 @@
+{
+  "name": "Hector",
+  "vendorId": "0xDEAD",
+  "productId": "0xBEEF",
+  "matrix": {"rows": 8, "cols": 6},
+  "layouts": {
+    "keymap": [
+        [{"y": 0.25, "x": 3}, "0,3", {"x": 9}, "4,2"],
+        [{"y": -0.5, "x": 4}, "0,4", {"x": 7}, "4,1"],
+        [{"y": -0.75, "x": 5}, "0,5", {"x": 5}, "4,0"],
+        [{"y": -0.75, "x": 3}, "1,3", {"x": 9}, "5,2"],
+        [{"y": -0.5, "x": 4}, "1,4", {"x": 7}, "5,1"],
+        [{"y": -0.75, "x": 5}, "1,5", {"x": 5}, "5,0"],
+        [{"y": -0.75, "x": 3}, "2,3", {"x": 9}, "6,2"],
+        [{"y": -0.5, "x": 4}, "2,4", {"x": 7}, "6,1"],
+        [{"y": -0.75, "x": 5}, "2,5", {"x": 5}, "6,0"],
+        [{"rx": 4, "ry": 8.6, "y": -4.6, "x": -0.4}, "3,3"],
+        [{"rx": 13, "y": -4.6, "x": -0.6}, "7,2"],
+        [{"r": 4, "rx": 14.5, "ry": 3.75, "y": -3, "x": -0.5}, "4,3"],
+        [{"x": -0.5}, "5,3"],
+        [{"x": -0.5}, "6,3"],
+        [{"r": 10, "rx": 15.25, "y": -2.35, "x": -0.25}, "4,4"],
+        [{"x": -0.25}, "5,4"],
+        [{"y": -0.4, "x": 0.75}, "5,5"],
+        [{"y": -0.6, "x": -0.25}, "6,4"],
+        [{"r": 15, "rx": 4, "ry": 8.6, "y": -4.6, "x": -0.4}, "3,4"],
+        [{"r": 30, "y": -1, "x": -0.4}, "3,5"],
+        [{"r": -30, "rx": 13, "y": -4.6, "x": -0.6}, "7,0"],
+        [{"r": -15, "y": -1, "x": -0.6}, "7,1"],
+        [{"r": -10, "rx": 2, "ry": 3.75, "y": -2.35, "x": -1}, "0,1"],
+        [{"x": -1}, "1,1"],
+        [{"y": -0.4, "x": -2}, "1,0"],
+        [{"y": -0.6, "x": -1}, "2,1"],
+        [{"r": -4, "rx": 2.75, "y": -3, "x": -0.75}, "0,2"],
+        [{"x": -0.75}, "1,2"],
+        [{"x": -0.75}, "2,2"]
+    ]
+  },
+  "menus": [
+    {
+      "label": "Magnetic Switches",
+      "content": [
+        {
+          "label": "Actuation",
+          "content": [
+            {
+              "label": "Info",
+              "type": "label",
+              "content": ["All values are in tenths of a millimeter: 35 means 3.5 mm."]
+            },
+            {
+              "label": " ",
+              "type": "label",
+              "content": ["Travel is measured from the key's resting position down to its bottom."]
+            },
+            {
+              "label": "Switch total travel",
+              "type": "range",
+              "options": [20, 50],
+              "content": ["id_switch_travel", 0, 5]
+            },
+            {
+              "label": "Travel hint",
+              "type": "label",
+              "content": ["Set this to the rated travel of your switches (40 = 4.0 mm, 32 = 3.2 mm)."]
+            },
+            {
+              "label": " ",
+              "type": "label",
+              "content": ["Every other value on this page is scaled against it, so keep it accurate."]
+            },
+            {
+              "label": "Enable Rapid Trigger",
+              "type": "toggle",
+              "content": ["id_rt_enabled", 0, 1]
+            },
+            {
+              "label": "Fixed actuation",
+              "type": "label",
+              "content": ["Fixed mode: a press registers once the key reaches the actuation point below."],
+              "showIf": "{id_rt_enabled} == 0"
+            },
+            {
+              "label": "Release hysteresis",
+              "type": "range",
+              "options": [1, 20],
+              "content": ["id_static_hysteresis", 0, 8],
+              "showIf": "{id_rt_enabled} == 0"
+            },
+            {
+              "label": " ",
+              "type": "label",
+              "content": ["Fixed mode: the key releases this far above the actuation point (anti-chatter). The effective point stays below actuation and no lower than ~5% of the full travel."],
+              "showIf": "{id_rt_enabled} == 0"
+            },
+            {
+              "label": "Rapid actuation",
+              "type": "label",
+              "content": ["Rapid mode: the first press fires at the actuation point below; later re-presses never fire above it."],
+              "showIf": "{id_rt_enabled} == 1"
+            },
+            {
+              "label": "Actuation point",
+              "type": "range",
+              "options": [2, 35],
+              "content": ["id_rt_actuation", 0, 3]
+            },
+            {
+              "label": "Release hint",
+              "type": "label",
+              "content": ["Release: moving up by this distance releases the key, counted from its deepest point."],
+              "showIf": "{id_rt_enabled} == 1"
+            },
+            {
+              "label": "RT Release Sensitivity",
+              "type": "range",
+              "options": [1, 20],
+              "content": ["id_rt_release_sensitivity", 0, 4],
+              "showIf": "{id_rt_enabled} == 1"
+            },
+            {
+              "label": "Press hint",
+              "type": "label",
+              "content": ["Re-press: moving down by this distance presses the key again, counted from its highest point after a release."],
+              "showIf": "{id_rt_enabled} == 1"
+            },
+            {
+              "label": "RT Press Sensitivity",
+              "type": "range",
+              "options": [1, 20],
+              "content": ["id_rt_press_sensitivity", 0, 2],
+              "showIf": "{id_rt_enabled} == 1"
+            }
+          ]
+        },
+        {
+          "label": "Console",
+          "content": [
+            {
+              "label": "dia only",
+              "type": "label",
+              "content": ["These Console settings are used only by dia (the dia Key Tester); the VIA app just shows them."]
+            },
+            {
+              "label": "Console stream",
+              "type": "toggle",
+              "content": ["id_kbd_debug_analog", 0, 7]
+            },
+            {
+              "label": "Console hint",
+              "type": "label",
+              "content": ["Streams per-key [ANALOG] telemetry (raw / baseline / peak / travel %) to the HID console for the dia Key Tester."]
+            },
+            {
+              "label": " ",
+              "type": "label",
+              "content": ["Runtime only: off after a reboot. dia's \"Enable Analog Stream\" button flips this toggle."]
+            },
+            {
+              "label": "__dmk_meta",
+              "type": "dropdown",
+              "options": [["@board|sensing=analog", 0]],
+              "content": ["id_dia_metadata", 255, 255],
+              "showIf": "{id_kbd_debug_analog} == 256"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
