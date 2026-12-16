@@ -1,10 +1,8 @@
 # QMK config for Hector
 
-QMK configuration for **Hector** — a 38-key split keyboard inspired by [TOTEM](https://github.com/GEIGEIGEIST/TOTEM) / Totem MX: MX-compatible magnetic (Hall effect) switches, custom matrix scanning on pure QMK.
+QMK configuration for [**Hector**](https://github.com/RickKross/hector) — a 38-key split keyboard inspired by [TOTEM](https://github.com/GEIGEIGEIST/TOTEM) / Totem MX: MX-compatible magnetic (Hall effect) switches, custom matrix scanning on pure QMK.
 
 This repository contains the keyboard definition (`hector/`) and a platform patch for pin B11 (`platforms/chibios/drivers/analog.c`). It is meant to be symlinked into a local `qmk_firmware` tree (not used as QMK userspace).
-
-The firmware is usable day-to-day (~95% complete). Remaining work is mostly Rapid Trigger tuning.
 
 ## Hardware (firmware-relevant)
 
@@ -27,32 +25,49 @@ Custom scanning replaces a digital matrix (`matrix.c` + `analog_dma.c`):
 
 - **4 ADC + DMA** — continuous conversion of all analog pins with CPU barely involved.
 - **Scan rate** — around **3000** matrix scans per second.
-- **Oversampling ×16** — the STM32 ADC is native 12-bit, but only a fraction of the raw range is usable (polarity, magnet strength, sensor precision — roughly ~25% in practice). The firmware oversamples toward 14-bit effective depth, then maps each key’s usable span back to a full **0…4095** (`MAX_RANGE`) scale — about **4096 levels** across ~4 mm travel (~0.001 mm resolution).
-- **Polarity-agnostic** — strength is measured as distance from the ADC midpoint, so any magnet polarity works, and polarities can be mixed on the same board.
-- **Auto-calibration** — on startup and during use, each key tracks its own released/pressed bounds; thresholds adapt over time.
+- **Oversampling ×16** — the STM32 ADC is native 12-bit; summing 16 samples gives 14-bit effective depth, and measuring distance from the ADC midpoint folds any magnet polarity onto one 0…8192 strength scale.
+- **Auto-calibration** — on startup and during use, each key tracks its own released baseline and bottomed bound (slow drift recovery, span shrink after a switch swap). A never-pressed key uses an assumed span (`DEFAULT_SPAN_RAW`), so it actuates right after boot.
+- **Travel conversion** — the calibrated span maps linearly onto the configured switch travel (`full_travel_mm10`, default 4.0 mm) in 0.1 mm steps.
 
 ### Actuation modes
 
-Defaults in `config.h`, overridable at runtime via VIA (see below):
+Compile-time defaults in `rapid_trigger.h` (values in 0.1 mm units, "mm10"), overridable at runtime via VIA in the `via` keymap (see below):
 
 | Mode | Behavior |
 |---|---|
-| **Threshold** (default) | Maps the 4096-level travel to 0–100%; press when `ACTUATION_PERCENT` is reached (default 50%). |
-| **Rapid Trigger** | Uses the full 4096 levels for relative press/release detection via `RAPID_TRIGGER_SENSITIVITY`. Disabled by default (`RAPID_TRIGGER_ENABLED false`) pending fine-tuning. |
+| **Threshold** (default) | Press when the key reaches the static actuation point (default 2.0 mm); release 0.3 mm above it (anti-chatter hysteresis). |
+| **Rapid Trigger** | The first press still fires at the actuation point; after that, re-presses and releases follow key movement through separate press/release sensitivities (default 0.3 mm), with a 0.3 mm bottom dead zone against flicker. Disabled by default (`DEFAULT_RAPID_TRIGGER_ENABLED false`). |
+
+### Sensitivity tuning
+
+Compile-time defaults live in `hector/rapid_trigger.h`:
+
+| Macro | Default | Description                                              |
+|---|---|---|
+| `DEFAULT_RAPID_TRIGGER_ENABLED` | `false` | Enable rapid trigger                                     |
+| `DEFAULT_ACTUATION_MM10` | `20` | Static actuation point, 0.1 mm units (2.0 mm)            |
+| `DEFAULT_RT_PRESS_MM10` | `3` | Rapid trigger re-press sensitivity (0.3 mm)              |
+| `DEFAULT_RT_RELEASE_MM10` | `3` | Rapid trigger release sensitivity (0.3 mm)               |
+| `DEFAULT_FULL_TRAVEL_MM10` | `40` | Switch total travel length (4.0 mm)                      |
+
+Behavior constants in `hector/config.h`:
+
+| Macro | Default | Description                                              |
+|---|---|---|
+| `STATIC_HYSTERESIS_MM10` | `3` | Static-mode release hysteresis above actuation (0.3 mm)  |
+| `BOTTOM_DEADZONE_MM10` | `3` | Rapid-release dead zone at the bottom (0.3 mm)           |
+| `MIN_ACTUATION_DELTA` | `200` | Minimum signal range required to detect a press          |
+| `DEFAULT_SPAN_RAW` | `1600` | Assumed raw span until a key records its first real press |
 
 ### Runtime tuning (VIA v3 Custom UI)
 
-The `via` keymap adds a VIA Custom UI (`via/hector.json`) with three controls:
+The `via` keymap adds a VIA Custom UI (`via/hector.json`) under **Magnetic Switches → Actuation**. All values are in tenths of a millimetre: 20 means 2.0 mm.
 
-* **Rapid Trigger** — toggle between the static actuation point and rapid trigger;
-* **Actuation Point** — 15–85 % slider (visible when rapid trigger is off);
-* **Rapid Trigger Sensitivity** — 50–500 slider, default 100 (visible when rapid trigger is on).
-
-How it fits together:
-
-* Settings are stored in EEPROM and survive reflashing. In the `via` keymap a saved value overrides the `config.h` defaults; the `default` keymap always uses the `config.h` values and ignores (without clearing) any EEPROM copy saved earlier.
-* The master half pushes the settings to the slave over the split link (custom RPC transaction, re-sent periodically), because each half runs its own analog key detection. A re-plugged interconnect cable self-heals.
-* Switching the mode or sensitivity resets the tracked rapid-trigger extremes, so keys cannot get stuck mid-change.
+* **Switch total travel** — 2.0–5.0 mm, default 4.0 mm. Every other value is scaled against it, so keep it accurate for your switches.
+* **Enable Rapid Trigger** — toggle between the static actuation point and rapid trigger;
+* **Actuation Point** — 0.2–3.5 mm, default 2.0 mm. In rapid mode it still gates the first press;
+* **RT Release Sensitivity** — 0.1–2.0 mm, default 0.3 mm (visible when rapid trigger is on);
+* **RT Press Sensitivity** — 0.1–2.0 mm, default 0.3 mm (visible when rapid trigger is on);
 
 To use it:
 
@@ -64,38 +79,54 @@ Then in the [VIA app](https://usevia.app/): Settings → *Show design tab* → D
 
 Tip: the sliders show their current value only when the app setting Settings → *Slider Mode* → *Slider & Show Value* (or *Slider & Input Field*, which also allows typing an exact number) is enabled — the app default is *Slider Only*. This is an app-wide setting; keyboard definitions cannot force it.
 
+How it fits together:
+
+* Settings are stored in EEPROM and survive reflashing. In the `via` keymap a saved value overrides the compile-time defaults; the `default` keymap ignores (without clearing) any saved word and always uses the defaults.
+* The master half pushes the settings to the slave over the split link (custom RPC transaction, re-sent periodically), because each half runs its own analog key detection. A re-plugged interconnect cable self-heals.
+* Switching the mode or sensitivity resets the tracked rapid-trigger extremes, so keys cannot get stuck mid-change.
+
+Vial is not planned: it only configures the keymap, not the custom (magnetic) features.
+
 ### Keymap layers (`keymaps/default/keymap.c`, shared with `keymaps/via`)
 
 | Layer | Purpose                                                                          |
-|---|-------------------------------------------------------------------------------------|
+|---|---|
 | `_BASE` | Base QWERTY with home row mods (Ctrl/Alt/Gui/Shift on ASDF and mirrored on JKL;) |
 | `_LEFT` | Function keys F1–F12, numpad                                                     |
 | `_RIGHT` | Navigation, arrows, Page Up/Down                                                 |
 | `_ADJUST` | Media, volume, Caps Lock, Bootloader mode                                        |
 
+Keymap-wide behavior (`config.h`, `rules.mk`):
+
+* **Home row mods** — mod-taps (`TAPPING_TERM 200` ms): `A S D F` = Ctrl/Alt/Gui/Shift, mirrored `; L K J` = Ctrl/Alt/Gui/Shift, plus `Tab` = layer-tap to `_LEFT`.
+* **Combos** — `D + F` = `-`, `J + K` = Backspace, `J + K + L` = `'`; `COMBO_TERM 35` ms to avoid misfires on fast same-hand bigrams.
+* **Caps Word** — hold both home-row shifts `F` and `J` to turn it on (`CAPS_WORD_ENABLE`, `BOTH_SHIFTS_TURNS_ON_CAPS_WORD`).
+* **Auto Shift** — on symbol keys only (`NO_AUTO_SHIFT_ALPHA`, `NO_AUTO_SHIFT_TAB`), timeout tied to `TAPPING_TERM`.
+
 ### TODO
+
+The firmware is usable day-to-day (~95% complete).
 
 - [ ] Fine-tune Rapid Trigger values.
 - [ ] Save per-key calibration results to EEPROM.
 - [ ] Rev2 with `STM32F303xC` MCU to more clear firmware without patches.
-
-Vial is not planned, because only thing configurable with it is keymap, not custom (magnetic) features.
 
 ## Repository structure
 
 ```
 hector/
 ├── keyboard.json      # metadata, matrix pins, split, layout
-├── config.h           # analog thresholds, rapid trigger, serial
+├── config.h           # behavior macros, thresholds, serial, split
 ├── matrix.c           # custom magnetic key scanning
 ├── analog_dma.c/h     # ADC DMA reading + oversampling
-├── rapid_trigger.h    # rapid trigger config
+├── travel.c/h         # calibration, raw → travel mm conversion
+├── rapid_trigger.c/h  # rapid trigger config + state machine
 ├── via_config.c       # settings: EEPROM, split sync, VIA custom UI
 ├── utils.c/h          # map(), min/max, debug pin names
 ├── board.h            # STM32F303xE, HSE 8 MHz
-├── rules.mk           # sources, auto shift, combo
+├── rules.mk           # sources, auto shift, caps word, combo
 ├── keymaps/default/   # default keymap
-└── keymaps/via/       # same keymap + VIA_ENABLE
+└── keymaps/via/       # same keymap + VIA_ENABLE (+ CONSOLE_ENABLE)
 
 via/hector.json                       # VIA definition with the Custom UI
 platforms/chibios/drivers/analog.c   # QMK patch: B11 pin support
@@ -130,13 +161,19 @@ case B11: return TO_MUX( ADC_CHANNEL_IN14, 1 );
 
 Without this patch, one key will not work.
 
-### 4. Compile and flash
+### 4. Compile
 
 ```bash
 cd /path/to/qmk_firmware
 make hector:default          # build
-make hector:default:flash    # flash via DFU
-make hector:via:flash        # variant with the VIA UI
+make hector:via              # variant with the VIA UI
+```
+
+## Flashing
+
+```bash
+make hector:default:flash    # flash the half on USB via DFU
+make hector:via:flash        # same, with the VIA UI
 ```
 
 **First flash of each half (one-time).** Handedness is stored in the (emulated) EEPROM (`EE_HANDS` in `config.h`), so each half needs one initial flash that writes it:
@@ -150,23 +187,11 @@ Any keymap works for the first flash; afterwards regular `make hector:<keymap>:f
 
 **USB can go into either half.** The half on USB becomes the master; handedness comes from `EE_HANDS` EEPROM, so each half always scans its own keys whichever is master. `SERIAL_USART_PIN_SWAP` swaps TX/RX on the master, making the interconnect wiring role-symmetric — both orientations work. The other half waits `SPLIT_USB_TIMEOUT` (500 ms) at boot before assuming the slave role. One `via`-keymap gotcha: a saved settings word lives in the EEPROM of the half that was master at save time, so after moving USB to the other half the `default`-like values apply until you save again.
 
-## Sensitivity tuning
-
-Parameters in `hector/config.h` (compile-time defaults — in the `via` keymap a value saved through the VIA UI takes precedence; the `default` keymap always uses these values):
-
-| Macro | Default | Description                                              |
-|---|---|----------------------------------------------------------|
-| `ACTUATION_PERCENT` | `50` | Actuation threshold as % of travel (without rapid trigger) |
-| `RAPID_TRIGGER_ENABLED` | `false` | Enable rapid trigger                                     |
-| `RAPID_TRIGGER_SENSITIVITY` | `100` | RT sensitivity (lower = more sensitive, but noisier)     |
-| `MIN_ACTUATION_DELTA` | `200` | Minimum signal range required to detect a press          |
-| `DEADZONE_DELTA` | `400` | Dead zone at the edges of the range                      |
-
-## Flashing (bootloader)
+### Bootloader
 
 Enter the bootloader in two ways:
 
-- Press and hold **BOOT** button on the PCB while plugging the cable (or shortly pressing **RESET** button). Or short the corresponding pads with tweezers/wires/...
+- Press and hold **BOOT** button on the PCB while plugging the cable (or shortly pressing **RESET** button). Or short the corresponding pads with tweezers/wires...
 - `QK_BOOT` key on the `_ADJUST` layer.
 
 Bootloader: **STM32 DFU** (`dfu-util`).
