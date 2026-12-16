@@ -8,6 +8,15 @@
 #define NO_AUTO_SHIFT_ALPHA
 #define AUTO_SHIFT_REPEAT
 
+#define TAPPING_TERM 200
+#define AUTO_SHIFT_TIMEOUT TAPPING_TERM
+
+// hold both shifts (home-row SFT_F + SFT_J) to turn on Caps Word
+#define BOTH_SHIFTS_TURNS_ON_CAPS_WORD
+
+// combo window shortened from the 50 ms default: misfires on fast same-hand bigrams like "df"
+#define COMBO_TERM 35
+
 #define USB_MAX_POWER_CONSUMPTION 500
 
 #define SERIAL_USART_DRIVER SD1
