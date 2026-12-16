@@ -8,6 +8,8 @@
 // per-key calibrated span and the configured switch travel length below.
 #define RT_SENSITIVITY_MM10_MIN 1   // 0.1 mm
 #define RT_SENSITIVITY_MM10_MAX 20  // 2.0 mm
+#define STATIC_HYSTERESIS_MM10_MIN 1 // 0.1 mm
+#define STATIC_HYSTERESIS_MM10_MAX 20 // 2.0 mm
 #define ACTUATION_MM10_MIN 2        // 0.2 mm
 #define ACTUATION_MM10_MAX 35       // 3.5 mm
 #define FULL_TRAVEL_MM10_MIN 20     // 2.0 mm
@@ -16,6 +18,7 @@
 // Compile-time defaults, used when no EEPROM word has been saved yet
 #define DEFAULT_RAPID_TRIGGER_ENABLED false
 #define DEFAULT_ACTUATION_MM10 20
+#define DEFAULT_STATIC_HYSTERESIS_MM10 3 // 0.3 mm
 #define DEFAULT_RT_PRESS_MM10 3
 #define DEFAULT_RT_RELEASE_MM10 3
 #define DEFAULT_FULL_TRAVEL_MM10 40
@@ -23,6 +26,7 @@
 typedef struct {
     bool    enabled;          // rapid trigger on/off (static actuation when off)
     uint8_t actuation_mm10;   // static actuation point, 0.2..3.5 mm
+    uint8_t static_hysteresis_mm10; // static-mode release hysteresis, 0.1..2.0 mm
     uint8_t rt_press_mm10;    // re-press travel, 0.1..2.0 mm
     uint8_t rt_release_mm10;  // release travel, 0.1..2.0 mm
     uint8_t full_travel_mm10; // switch travel length, 2.0..5.0 mm

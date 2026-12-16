@@ -6,11 +6,12 @@
 // runtime configuration, compiled from the defaults; via builds overwrite
 // the fields from eeprom / the split sync (see via_config.c)
 rapid_trigger_config_t conf_rt = {
-    .enabled          = DEFAULT_RAPID_TRIGGER_ENABLED,
-    .actuation_mm10   = DEFAULT_ACTUATION_MM10,
-    .rt_press_mm10    = DEFAULT_RT_PRESS_MM10,
-    .rt_release_mm10  = DEFAULT_RT_RELEASE_MM10,
-    .full_travel_mm10 = DEFAULT_FULL_TRAVEL_MM10,
+    .enabled                = DEFAULT_RAPID_TRIGGER_ENABLED,
+    .actuation_mm10         = DEFAULT_ACTUATION_MM10,
+    .static_hysteresis_mm10 = DEFAULT_STATIC_HYSTERESIS_MM10,
+    .rt_press_mm10          = DEFAULT_RT_PRESS_MM10,
+    .rt_release_mm10        = DEFAULT_RT_RELEASE_MM10,
+    .full_travel_mm10       = DEFAULT_FULL_TRAVEL_MM10,
 };
 
 typedef enum {
@@ -28,9 +29,21 @@ typedef struct {
 
 static rt_key_t rt_keys[MATRIX_ROWS][MATRIX_COLS];
 
-// static-mode release point: actuation minus the fixed hysteresis, floored at 0
+// static-mode release point: actuation minus the configured hysteresis.
+// Hard gates keep it usable whatever got stored: it must stay strictly
+// below the actuation point (otherwise the key chatters), and a key must
+// still release before reaching rest, so it is floored at ~5% of the full
+// travel (the ceiling wins when the actuation point itself is at its
+// 0.2 mm minimum).
 static uint8_t static_release_pt(void) {
-    return conf_rt.actuation_mm10 > STATIC_HYSTERESIS_MM10 ? conf_rt.actuation_mm10 - STATIC_HYSTERESIS_MM10 : 0;
+    uint8_t floor = (uint8_t)((uint32_t)conf_rt.full_travel_mm10 * 5 / 100);
+    if (floor < 1) floor = 1;
+    uint8_t release = conf_rt.actuation_mm10 > conf_rt.static_hysteresis_mm10
+        ? conf_rt.actuation_mm10 - conf_rt.static_hysteresis_mm10 : 0;
+    uint8_t ceiling = conf_rt.actuation_mm10 > 0 ? conf_rt.actuation_mm10 - 1 : 0;
+    if (release < floor) release = floor;
+    if (release > ceiling) release = ceiling;
+    return release;
 }
 
 // rapid releases are blocked within BOTTOM_DEADZONE_MM10 of the full travel,

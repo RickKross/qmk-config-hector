@@ -31,9 +31,21 @@ enum {
     id_switch_travel,
     id_realtime_travel, // get-only debug endpoint, absent from the UI
     id_console_stream,  // dia Key Tester [ANALOG] stream, see console_stream.c
+    id_static_hysteresis, // static-mode release hysteresis, mm10
 };
 
-// eeconfig_update_kb() word layout:
+// eeconfig_update_kb() word layout (v3):
+//   [31:28] magic / format version (a nibble since v3, to fit the hysteresis)
+//   [27:23] switch travel length, mm10 - FULL_TRAVEL_MM10_MIN
+//   [22:17] static actuation point, mm10
+//   [16:12] static release hysteresis, mm10
+//   [11:7]  rapid trigger press sensitivity, mm10
+//   [6:2]   rapid trigger release sensitivity, mm10
+//   [1]     rapid trigger enabled
+//   [0]     reserved (0)
+#define MAGNETIC_CONFIG_MAGIC 0x03
+
+// Layout of the obsolete v2 word (top-byte magic, no static hysteresis):
 //   [31:24] magic / format version
 //   [23:19] switch travel length, mm10 - FULL_TRAVEL_MM10_MIN
 //   [18:13] static actuation point, mm10
@@ -42,7 +54,7 @@ enum {
 //   [2]     reserved (0)
 //   [1]     rapid trigger enabled
 //   [0]     reserved (0)
-#define MAGNETIC_CONFIG_MAGIC 0x02
+#define MAGNETIC_CONFIG_MAGIC_V2 0x02
 
 // Layout of the obsolete v1 word (percent/count based, see git history):
 //   [31:24] magic / format version
@@ -59,11 +71,12 @@ static uint32_t magnetic_config_pack(void) {
     // defensive: no writer may store a sub-minimum travel, but if one ever
     // does, the subtraction below would wrap and shift garbage into the word
     uint8_t full = conf_rt.full_travel_mm10 < FULL_TRAVEL_MM10_MIN ? FULL_TRAVEL_MM10_MIN : conf_rt.full_travel_mm10;
-    return ((uint32_t)MAGNETIC_CONFIG_MAGIC << 24)
-         | ((uint32_t)(full - FULL_TRAVEL_MM10_MIN) << 19)
-         | ((uint32_t)conf_rt.actuation_mm10 << 13)
-         | ((uint32_t)conf_rt.rt_press_mm10 << 8)
-         | ((uint32_t)conf_rt.rt_release_mm10 << 3)
+    return ((uint32_t)MAGNETIC_CONFIG_MAGIC << 28)
+         | ((uint32_t)(full - FULL_TRAVEL_MM10_MIN) << 23)
+         | ((uint32_t)conf_rt.actuation_mm10 << 17)
+         | ((uint32_t)conf_rt.static_hysteresis_mm10 << 12)
+         | ((uint32_t)conf_rt.rt_press_mm10 << 7)
+         | ((uint32_t)conf_rt.rt_release_mm10 << 2)
          | ((uint32_t)(conf_rt.enabled ? 1 : 0) << 1);
 }
 
@@ -73,10 +86,11 @@ static uint32_t magnetic_config_pack(void) {
 static void magnetic_config_apply(uint32_t raw) {
     uint32_t before = magnetic_config_pack();
 
-    uint8_t full    = ((raw >> 19) & 0x1F) + FULL_TRAVEL_MM10_MIN;
-    uint8_t act     = (raw >> 13) & 0x3F;
-    uint8_t press   = (raw >> 8) & 0x1F;
-    uint8_t release = (raw >> 3) & 0x1F;
+    uint8_t full    = ((raw >> 23) & 0x1F) + FULL_TRAVEL_MM10_MIN;
+    uint8_t act     = (raw >> 17) & 0x3F;
+    uint8_t hyst    = (raw >> 12) & 0x1F;
+    uint8_t press   = (raw >> 7) & 0x1F;
+    uint8_t release = (raw >> 2) & 0x1F;
     bool    enabled = (raw >> 1) & 0x1;
 
     if (full < FULL_TRAVEL_MM10_MIN || full > FULL_TRAVEL_MM10_MAX) {
@@ -84,6 +98,9 @@ static void magnetic_config_apply(uint32_t raw) {
     }
     if (act < ACTUATION_MM10_MIN || act > ACTUATION_MM10_MAX) {
         act = DEFAULT_ACTUATION_MM10;
+    }
+    if (hyst < STATIC_HYSTERESIS_MM10_MIN || hyst > STATIC_HYSTERESIS_MM10_MAX) {
+        hyst = DEFAULT_STATIC_HYSTERESIS_MM10;
     }
     if (press < RT_SENSITIVITY_MM10_MIN || press > RT_SENSITIVITY_MM10_MAX) {
         press = DEFAULT_RT_PRESS_MM10;
@@ -99,11 +116,12 @@ static void magnetic_config_apply(uint32_t raw) {
         act = full - 1;
     }
 
-    conf_rt.full_travel_mm10 = full;
-    conf_rt.actuation_mm10   = act;
-    conf_rt.rt_press_mm10    = press;
-    conf_rt.rt_release_mm10  = release;
-    conf_rt.enabled          = enabled;
+    conf_rt.full_travel_mm10       = full;
+    conf_rt.actuation_mm10         = act;
+    conf_rt.static_hysteresis_mm10 = hyst;
+    conf_rt.rt_press_mm10          = press;
+    conf_rt.rt_release_mm10        = release;
+    conf_rt.enabled                = enabled;
 
     if (magnetic_config_pack() != before) {
         rapid_trigger_reset_states();
@@ -121,10 +139,15 @@ static void magnetic_config_save(void) {
 static void magnetic_config_load(void) {
     uint32_t raw = eeconfig_read_kb();
 
-    // One-time v1 -> v2 transition, to be deleted someday: a user upgrading
+    if ((raw >> 28) == MAGNETIC_CONFIG_MAGIC) {
+        magnetic_config_apply(raw);
+        return;
+    }
+
+    // One-time v1 -> v3 transition, to be deleted someday: a user upgrading
     // from the percent/count firmware keeps an approximate version of their
-    // old settings instead of losing them — the old scales are re-based onto
-    // the default 4.0 mm travel. The word is re-saved in the v2 layout right
+    // old settings instead of losing them; the old scales are re-based onto
+    // the default 4.0 mm travel. The word is re-saved in the v3 layout right
     // away, so this runs at most once per EEPROM.
     if ((raw >> 24) == MAGNETIC_CONFIG_MAGIC_V1) {
         uint16_t sensitivity = (raw >> 8) & 0xFFFF;
@@ -136,26 +159,40 @@ static void magnetic_config_load(void) {
         // old counts were a fraction of the same 0..4095 span -> mm10
         uint16_t rt_mm10 = ((uint32_t)sensitivity * DEFAULT_FULL_TRAVEL_MM10 + 2048) / 4095;
 
-        conf_rt.full_travel_mm10 = DEFAULT_FULL_TRAVEL_MM10;
-        conf_rt.actuation_mm10   = min(max(act_mm10, ACTUATION_MM10_MIN), ACTUATION_MM10_MAX);
-        conf_rt.rt_press_mm10    = min(max(rt_mm10, RT_SENSITIVITY_MM10_MIN), RT_SENSITIVITY_MM10_MAX);
-        conf_rt.rt_release_mm10  = conf_rt.rt_press_mm10;
-        conf_rt.enabled          = enabled;
+        conf_rt.full_travel_mm10       = DEFAULT_FULL_TRAVEL_MM10;
+        conf_rt.actuation_mm10         = min(max(act_mm10, ACTUATION_MM10_MIN), ACTUATION_MM10_MAX);
+        conf_rt.static_hysteresis_mm10 = DEFAULT_STATIC_HYSTERESIS_MM10;
+        conf_rt.rt_press_mm10          = min(max(rt_mm10, RT_SENSITIVITY_MM10_MIN), RT_SENSITIVITY_MM10_MAX);
+        conf_rt.rt_release_mm10        = conf_rt.rt_press_mm10;
+        conf_rt.enabled                = enabled;
         magnetic_config_save();
         return;
     }
 
-    if ((raw >> 24) != MAGNETIC_CONFIG_MAGIC) {
-        // nothing usable stored yet (or an older layout) — factory defaults
-        conf_rt.full_travel_mm10 = DEFAULT_FULL_TRAVEL_MM10;
-        conf_rt.actuation_mm10   = DEFAULT_ACTUATION_MM10;
-        conf_rt.rt_press_mm10    = DEFAULT_RT_PRESS_MM10;
-        conf_rt.rt_release_mm10  = DEFAULT_RT_RELEASE_MM10;
-        conf_rt.enabled          = DEFAULT_RAPID_TRIGGER_ENABLED;
+    // One-time v2 -> v3 transition: v2 stored the version in the top byte
+    // and had no static hysteresis field. Repack the same fields into the
+    // v3 layout (narrower version nibble, default hysteresis) and save.
+    if ((raw >> 24) == MAGNETIC_CONFIG_MAGIC_V2) {
+        uint32_t migrated = ((uint32_t)MAGNETIC_CONFIG_MAGIC << 28)
+                          | ((raw & 0x00F80000u) << 4) // travel     [23:19] -> [27:23]
+                          | ((raw & 0x0007E000u) << 4) // actuation  [18:13] -> [22:17]
+                          | ((uint32_t)DEFAULT_STATIC_HYSTERESIS_MM10 << 12)
+                          | ((raw & 0x00001F00u) >> 1) // rt press   [12:8]  -> [11:7]
+                          | ((raw & 0x000000F8u) >> 1) // rt release [7:3]   -> [6:2]
+                          | (raw & 0x00000002u);       // rt enabled [1]
+        magnetic_config_apply(migrated);
         magnetic_config_save();
         return;
     }
-    magnetic_config_apply(raw);
+
+    // nothing usable stored yet (or an unknown layout): factory defaults
+    conf_rt.full_travel_mm10       = DEFAULT_FULL_TRAVEL_MM10;
+    conf_rt.actuation_mm10         = DEFAULT_ACTUATION_MM10;
+    conf_rt.static_hysteresis_mm10 = DEFAULT_STATIC_HYSTERESIS_MM10;
+    conf_rt.rt_press_mm10          = DEFAULT_RT_PRESS_MM10;
+    conf_rt.rt_release_mm10        = DEFAULT_RT_RELEASE_MM10;
+    conf_rt.enabled                = DEFAULT_RAPID_TRIGGER_ENABLED;
+    magnetic_config_save();
 }
 #endif
 
@@ -272,6 +309,13 @@ void via_custom_value_command_kb(uint8_t *data, uint8_t length) {
                     conf_rt.rt_release_mm10 = min(max(value[0], RT_SENSITIVITY_MM10_MIN), RT_SENSITIVITY_MM10_MAX);
                     break;
 
+                case id_static_hysteresis:
+                    // the effective release point is additionally gated in
+                    // static_release_pt(), so an extreme value cannot stop a
+                    // key from releasing
+                    conf_rt.static_hysteresis_mm10 = min(max(value[0], STATIC_HYSTERESIS_MM10_MIN), STATIC_HYSTERESIS_MM10_MAX);
+                    break;
+
                 case id_switch_travel:
                     // the travel length rescales every per-key travel value,
                     // so a change must drop the rapid trigger anchors too —
@@ -330,6 +374,10 @@ void via_custom_value_command_kb(uint8_t *data, uint8_t length) {
 
                 case id_console_stream:
                     value[0] = console_stream_enabled() ? 1 : 0;
+                    break;
+
+                case id_static_hysteresis:
+                    value[0] = conf_rt.static_hysteresis_mm10;
                     break;
 
                 case id_realtime_travel: {

@@ -35,7 +35,7 @@ Compile-time defaults in `rapid_trigger.h` (values in 0.1 mm units, "mm10"), ove
 
 | Mode | Behavior |
 |---|---|
-| **Threshold** (default) | Press when the key reaches the static actuation point (default 2.0 mm); release 0.3 mm above it (anti-chatter hysteresis). |
+| **Threshold** (default) | Press when the key reaches the static actuation point (default 2.0 mm); release `static_hysteresis` above it (default 0.3 mm, anti-chatter hysteresis; the effective point is clamped strictly below actuation and at least ~5% of the total travel). |
 | **Rapid Trigger** | The first press still fires at the actuation point; after that, re-presses and releases follow key movement through separate press/release sensitivities (default 0.3 mm), with a 0.3 mm bottom dead zone against flicker. Disabled by default (`DEFAULT_RAPID_TRIGGER_ENABLED false`). |
 
 ### Sensitivity tuning
@@ -46,6 +46,7 @@ Compile-time defaults live in `hector/rapid_trigger.h`:
 |---|---|---|
 | `DEFAULT_RAPID_TRIGGER_ENABLED` | `false` | Enable rapid trigger                                     |
 | `DEFAULT_ACTUATION_MM10` | `20` | Static actuation point, 0.1 mm units (2.0 mm)            |
+| `DEFAULT_STATIC_HYSTERESIS_MM10` | `3` | Static-mode release hysteresis above actuation (0.3 mm)  |
 | `DEFAULT_RT_PRESS_MM10` | `3` | Rapid trigger re-press sensitivity (0.3 mm)              |
 | `DEFAULT_RT_RELEASE_MM10` | `3` | Rapid trigger release sensitivity (0.3 mm)               |
 | `DEFAULT_FULL_TRAVEL_MM10` | `40` | Switch total travel length (4.0 mm)                      |
@@ -54,7 +55,6 @@ Behavior constants in `hector/config.h`:
 
 | Macro | Default | Description                                              |
 |---|---|---|
-| `STATIC_HYSTERESIS_MM10` | `3` | Static-mode release hysteresis above actuation (0.3 mm)  |
 | `BOTTOM_DEADZONE_MM10` | `3` | Rapid-release dead zone at the bottom (0.3 mm)           |
 | `MIN_ACTUATION_DELTA` | `200` | Minimum signal range required to detect a press          |
 | `DEFAULT_SPAN_RAW` | `1600` | Assumed raw span until a key records its first real press |
@@ -65,6 +65,7 @@ The `via` keymap adds a VIA Custom UI (`via/hector.json`) under **Magnetic Switc
 
 * **Switch total travel** — 2.0–5.0 mm, default 4.0 mm. Every other value is scaled against it, so keep it accurate for your switches.
 * **Enable Rapid Trigger** — toggle between the static actuation point and rapid trigger;
+* **Release Hysteresis** — 0.1–2.0 mm, default 0.3 mm (visible when rapid trigger is off). The effective release point is gated strictly below the actuation point and no lower than ~5% of the total travel, so an extreme value cannot leave a key stuck;
 * **Actuation Point** — 0.2–3.5 mm, default 2.0 mm. In rapid mode it still gates the first press;
 * **RT Release Sensitivity** — 0.1–2.0 mm, default 0.3 mm (visible when rapid trigger is on);
 * **RT Press Sensitivity** — 0.1–2.0 mm, default 0.3 mm (visible when rapid trigger is on);
@@ -82,7 +83,7 @@ Tip: the sliders show their current value only when the app setting Settings →
 
 How it fits together:
 
-* Settings are stored in EEPROM and survive reflashing. In the `via` keymap a saved value overrides the compile-time defaults; the `default` keymap ignores (without clearing) any saved word and always uses the defaults.
+* Settings are stored in EEPROM and survive reflashing; words saved by older firmware layouts are migrated automatically on first boot. In the `via` keymap a saved value overrides the compile-time defaults; the `default` keymap ignores (without clearing) any saved word and always uses the defaults.
 * The master half pushes the settings to the slave over the split link (custom RPC transaction, re-sent periodically), because each half runs its own analog key detection. A re-plugged interconnect cable self-heals.
 * Switching the mode or sensitivity resets the tracked rapid-trigger extremes, so keys cannot get stuck mid-change.
 

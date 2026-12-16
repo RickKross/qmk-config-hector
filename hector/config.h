@@ -39,8 +39,6 @@
 // boot calibration window; tunable, ~20% of the 8192 polarity-folded scale
 #define DEFAULT_SPAN_RAW    1600
 
-// static mode: release at actuation - STATIC_HYSTERESIS_MM10 (0.3 mm)
-#define STATIC_HYSTERESIS_MM10 3
 // rapid trigger: releases blocked within 0.3 mm of the full travel, so a key
 // resting at the bottom cannot flicker released on sensor noise
 #define BOTTOM_DEADZONE_MM10 3

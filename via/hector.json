@@ -68,15 +68,16 @@
               "showIf": "{id_rt_enabled} == 0"
             },
             {
-              "label": " ",
-              "type": "label",
-              "content": ["Release happens up to 0.3 mm above it (anti-chatter hysteresis)."],
+              "label": "Release hysteresis",
+              "type": "range",
+              "options": [1, 20],
+              "content": ["id_static_hysteresis", 0, 8],
               "showIf": "{id_rt_enabled} == 0"
             },
             {
               "label": " ",
               "type": "label",
-              "content": ["At the 0.2 mm minimum the key releases at its resting position instead."],
+              "content": ["Fixed mode: the key releases this far above the actuation point (anti-chatter). The effective point stays below actuation and no lower than ~5% of the full travel."],
               "showIf": "{id_rt_enabled} == 0"
             },
             {
